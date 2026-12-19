@@ -6,6 +6,7 @@ import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_filter.dart';
 import '../../domain/usecases/add_expense.dart';
 import '../../domain/usecases/delete_expense.dart';
+import '../../domain/usecases/get_all_expenses.dart';
 import '../../domain/usecases/get_category_totals.dart';
 import '../../domain/usecases/get_expenses_by_month.dart';
 import '../../domain/usecases/get_month_total.dart';
@@ -22,6 +23,7 @@ class ExpenseProvider extends ChangeNotifier {
     required this._getMonthTotal,
     required this._getCategoryTotals,
     required this._searchExpenses,
+    required this._getAllExpenses,
   }) : _selectedMonthKey = AppDateUtils.monthKey(DateTime.now());
 
   final AddExpense _addExpense;
@@ -31,6 +33,7 @@ class ExpenseProvider extends ChangeNotifier {
   final GetMonthTotal _getMonthTotal;
   final GetCategoryTotals _getCategoryTotals;
   final SearchExpenses _searchExpenses;
+  final GetAllExpenses _getAllExpenses;
 
   String _selectedMonthKey;
   List<Expense> _monthExpenses = [];
@@ -190,5 +193,17 @@ class ExpenseProvider extends ChangeNotifier {
 
     _isSearching = false;
     notifyListeners();
+  }
+
+  Future<List<Expense>> fetchAllExpenses() async {
+    final result = await _getAllExpenses();
+    return result.fold(
+      onSuccess: (items) => items,
+      onFailure: (failure) {
+        _errorMessage = failure.message;
+        notifyListeners();
+        return <Expense>[];
+      },
+    );
   }
 }

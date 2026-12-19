@@ -19,6 +19,7 @@ import 'features/expenses/data/datasources/expense_local_datasource.dart';
 import 'features/expenses/data/repositories/expense_repository_impl.dart';
 import 'features/expenses/domain/usecases/add_expense.dart';
 import 'features/expenses/domain/usecases/delete_expense.dart';
+import 'features/expenses/domain/usecases/get_all_expenses.dart';
 import 'features/expenses/domain/usecases/get_category_totals.dart';
 import 'features/expenses/domain/usecases/get_expenses_by_month.dart';
 import 'features/expenses/domain/usecases/get_month_total.dart';
@@ -84,6 +85,7 @@ class AppDependencies {
           getMonthTotal: GetMonthTotal(expenseRepository),
           getCategoryTotals: GetCategoryTotals(expenseRepository),
           searchExpenses: SearchExpenses(expenseRepository),
+          getAllExpenses: GetAllExpenses(expenseRepository),
         )..loadMonthData(),
       ),
       ChangeNotifierProvider<BudgetProvider>(

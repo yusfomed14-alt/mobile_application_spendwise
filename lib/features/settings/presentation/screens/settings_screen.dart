@@ -1,13 +1,160 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-class SettingsScreen extends StatelessWidget {
+import '../../../../core/constants/app_constants.dart';
+import '../../../../core/router/app_router.dart';
+import '../../../categories/presentation/providers/category_provider.dart';
+import '../../../expenses/presentation/providers/expense_provider.dart';
+import '../../data/services/csv_export_service.dart';
+import '../providers/settings_provider.dart';
+
+/// Settings screen for currency, theme, category manager, and CSV export.
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
   @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  bool _isExporting = false;
+
+  Future<void> _exportCsv() async {
+    setState(() => _isExporting = true);
+    final expenseProvider = context.read<ExpenseProvider>();
+    final categoryProvider = context.read<CategoryProvider>();
+
+    final expenses = await expenseProvider.fetchAllExpenses();
+    if (!mounted) return;
+
+    if (expenses.isEmpty) {
+      setState(() => _isExporting = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('No expenses to export.')));
+      return;
+    }
+
+    final categoriesById = {
+      for (final c in categoryProvider.categories)
+        if (c.id != null) c.id!: c,
+    };
+
+    try {
+      await const CsvExportService().exportAndShare(
+        expenses: expenses,
+        categoriesById: categoriesById,
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Export failed: $e')));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isExporting = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: const Center(child: Text('Settings')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Currency Symbol',
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final symbol in AppConstants.supportedCurrencies)
+                        ChoiceChip(
+                          label: Text(symbol.trim()),
+                          selected: settings.currencySymbol == symbol,
+                          onSelected: (_) => settings.setCurrencySymbol(symbol),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Appearance',
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 10),
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(value: 'system', label: Text('System')),
+                      ButtonSegment(value: 'light', label: Text('Light')),
+                      ButtonSegment(value: 'dark', label: Text('Dark')),
+                    ],
+                    selected: {settings.themeModeString},
+                    onSelectionChanged: (selection) {
+                      settings.setThemeMode(selection.first);
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.category_outlined),
+                  title: const Text('Manage Categories'),
+                  subtitle: const Text(
+                    'Add, edit, or remove custom categories',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () =>
+                      Navigator.pushNamed(context, AppRoutes.categories),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.download_outlined),
+                  title: const Text('Export Expenses (CSV)'),
+                  subtitle: const Text('Share all expenses as a CSV file'),
+                  trailing: _isExporting
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.share_outlined),
+                  onTap: _isExporting ? null : _exportCsv,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
