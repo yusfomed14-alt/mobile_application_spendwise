@@ -39,17 +39,24 @@ lib/
 
 ### Prerequisites
 - Flutter SDK (`3.50+`, Dart `3.14+`)
-- Android SDK & an Android emulator or physical device
+- **Android:** Android SDK & an Android emulator or physical device
+- **iOS (macOS only):** Xcode + CocoaPods (`sudo gem install cocoapods`) and an iOS Simulator or physical iPhone/iPad
 
 ### Install dependencies
 ```bash
 flutter pub get
 ```
 
-### Run on Android device/emulator
+### Run on Android or iOS (macOS for iOS)
 ```bash
 flutter devices
 flutter run
+```
+
+For iOS on macOS, install Pods if needed:
+```bash
+cd ios && pod install && cd ..
+flutter run -d ios
 ```
 
 ## Running Tests & Static Checks
@@ -59,9 +66,15 @@ flutter analyze
 flutter test
 ```
 
-## Building the Release APK
+## Building Release Binaries
+
+### Android APK
 ```bash
 flutter build apk --release
 ```
-The release APK will be generated at:
-`build/app/outputs/flutter-apk/app-release.apk`
+Output: `build/app/outputs/flutter-apk/app-release.apk`
+
+### iOS IPA (macOS with Xcode)
+```bash
+flutter build ipa
+```

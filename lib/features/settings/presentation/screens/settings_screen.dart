@@ -60,10 +60,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (c.id != null) c.id!: c,
     };
 
+    final box = context.findRenderObject() as RenderBox?;
+    final shareOrigin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+
     try {
       await const CsvExportService().exportAndShare(
         expenses: expenses,
         categoriesById: categoriesById,
+        sharePositionOrigin: shareOrigin,
       );
     } catch (e) {
       if (mounted) {
