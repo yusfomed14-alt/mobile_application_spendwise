@@ -11,7 +11,7 @@ import '../../domain/entities/expense.dart';
 import '../providers/expense_provider.dart';
 import '../widgets/budget_alert_banner.dart';
 import '../widgets/empty_expenses_view.dart';
-import '../widgets/expense_tile.dart';
+import '../widgets/grouped_expense_list.dart';
 import '../widgets/month_switcher.dart';
 import '../widgets/monthly_summary_card.dart';
 
@@ -37,11 +37,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _switchMonth(int delta) async {
     final expenseProvider = context.read<ExpenseProvider>();
     final budgetProvider = context.read<BudgetProvider>();
-    if (delta < 0) {
-      await expenseProvider.goToPreviousMonth();
-    } else {
-      await expenseProvider.goToNextMonth();
-    }
+    await (delta < 0
+        ? expenseProvider.goToPreviousMonth()
+        : expenseProvider.goToNextMonth());
     if (!mounted) return;
     await budgetProvider.loadBudgets(expenseProvider.selectedMonthKey);
   }
@@ -62,9 +60,7 @@ class _HomeScreenState extends State<HomeScreen> {
         content: Text('Deleted "${expense.title}"'),
         action: SnackBarAction(
           label: 'Undo',
-          onPressed: () {
-            expenseProvider.undoDelete(expense);
-          },
+          onPressed: () => expenseProvider.undoDelete(expense),
         ),
       ),
     );
@@ -93,7 +89,6 @@ class _HomeScreenState extends State<HomeScreen> {
       overallProgress,
     );
     final grouped = expenseProvider.groupedMonthExpenses;
-    final dateKeys = grouped.keys.toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -130,7 +125,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   BudgetAlertBanner(alerts: alerts),
                 ],
                 const SizedBox(height: 16),
-                if (dateKeys.isEmpty)
+                if (grouped.isEmpty)
                   EmptyExpensesView(
                     title: 'No expenses this month',
                     subtitle:
@@ -140,38 +135,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         Navigator.pushNamed(context, AppRoutes.addEditExpense),
                   )
                 else
-                  for (final dayKey in dateKeys) ...[
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8, bottom: 4),
-                      child: Text(
-                        AppDateUtils.formatGroupHeader(dayKey),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
+                  GroupedExpenseList(
+                    groupedExpenses: grouped,
+                    findCategory: categoryProvider.findById,
+                    currencySymbol: currency,
+                    onTapExpense: (expense) => Navigator.pushNamed(
+                      context,
+                      AppRoutes.addEditExpense,
+                      arguments: expense,
                     ),
-                    Card(
-                      child: Column(
-                        children: [
-                          for (final expense in grouped[dayKey]!)
-                            ExpenseTile(
-                              expense: expense,
-                              category: categoryProvider.findById(
-                                expense.categoryId,
-                              ),
-                              currencySymbol: currency,
-                              onTap: () => Navigator.pushNamed(
-                                context,
-                                AppRoutes.addEditExpense,
-                                arguments: expense,
-                              ),
-                              onDismissed: () => _deleteWithUndo(expense),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
+                    onDismissExpense: _deleteWithUndo,
+                  ),
               ],
             ),
     );

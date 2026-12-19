@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/router/app_router.dart';
-import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/money_formatter.dart';
 import '../../../categories/presentation/providers/category_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
@@ -10,6 +9,7 @@ import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_filter.dart';
 import '../providers/expense_provider.dart';
 import '../widgets/empty_expenses_view.dart';
+import '../widgets/expense_filter_bar.dart';
 import '../widgets/expense_tile.dart';
 
 /// Search and filter expenses across all dates by text, category, and date range.
@@ -29,8 +29,7 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      _runSearch();
+      if (mounted) _runSearch();
     });
   }
 
@@ -107,84 +106,32 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
     final currency = context.watch<SettingsProvider>().currencySymbol;
     final results = expenseProvider.searchResults;
     final total = results.fold<double>(0.0, (sum, e) => sum + e.amount);
+    final hasFilters =
+        _searchController.text.isNotEmpty ||
+        _categoryId != null ||
+        _dateRange != null;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('All Expenses'),
         actions: [
-          if (_searchController.text.isNotEmpty ||
-              _categoryId != null ||
-              _dateRange != null)
+          if (hasFilters)
             TextButton(onPressed: _clearFilters, child: const Text('Clear')),
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: 'Search title or note...',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _searchController.text.isEmpty
-                        ? null
-                        : IconButton(
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _searchController.clear();
-                              _runSearch();
-                            },
-                          ),
-                  ),
-                  onChanged: (_) => _runSearch(),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<int?>(
-                        initialValue: _categoryId,
-                        decoration: const InputDecoration(
-                          labelText: 'Category',
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                        ),
-                        items: [
-                          const DropdownMenuItem<int?>(
-                            value: null,
-                            child: Text('All categories'),
-                          ),
-                          for (final cat in categoryProvider.categories)
-                            DropdownMenuItem<int?>(
-                              value: cat.id,
-                              child: Text(cat.name),
-                            ),
-                        ],
-                        onChanged: (value) {
-                          setState(() => _categoryId = value);
-                          _runSearch();
-                        },
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: _pickDateRange,
-                      icon: const Icon(Icons.date_range, size: 18),
-                      label: Text(
-                        _dateRange == null
-                            ? 'Dates'
-                            : '${AppDateUtils.dateKey(_dateRange!.start).substring(5)} - ${AppDateUtils.dateKey(_dateRange!.end).substring(5)}',
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+          ExpenseFilterBar(
+            searchController: _searchController,
+            categories: categoryProvider.categories,
+            selectedCategoryId: _categoryId,
+            dateRange: _dateRange,
+            onQueryChanged: _runSearch,
+            onCategoryChanged: (val) {
+              setState(() => _categoryId = val);
+              _runSearch();
+            },
+            onPickDateRange: _pickDateRange,
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -223,8 +170,7 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
                             AppRoutes.addEditExpense,
                             arguments: expense,
                           );
-                          if (!context.mounted) return;
-                          await _runSearch();
+                          if (mounted) await _runSearch();
                         },
                         onDismissed: () => _deleteWithUndo(expense),
                       );

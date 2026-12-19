@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/database/debug_expense_seeder.dart';
 import '../../../../core/router/app_router.dart';
+import '../../../budgets/presentation/providers/budget_provider.dart';
 import '../../../categories/presentation/providers/category_provider.dart';
 import '../../../expenses/presentation/providers/expense_provider.dart';
 import '../../data/services/csv_export_service.dart';
@@ -18,6 +21,23 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool _isExporting = false;
+  bool _isSeeding = false;
+
+  Future<void> _seedDebugData() async {
+    final seeder = context.read<DebugExpenseSeeder?>();
+    if (seeder == null) return;
+    setState(() => _isSeeding = true);
+    final count = await seeder.seedExpenses();
+    if (!mounted) return;
+    final expenseProvider = context.read<ExpenseProvider>();
+    final budgetProvider = context.read<BudgetProvider>();
+    await expenseProvider.loadMonthData();
+    await budgetProvider.loadBudgets(expenseProvider.selectedMonthKey);
+    if (!mounted) return;
+    setState(() => _isSeeding = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('Seeded $count debug expenses')));
+  }
 
   Future<void> _exportCsv() async {
     setState(() => _isExporting = true);
@@ -150,6 +170,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       : const Icon(Icons.share_outlined),
                   onTap: _isExporting ? null : _exportCsv,
                 ),
+                if (kDebugMode) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.bug_report_outlined),
+                    title: const Text('Seed 5,000 Debug Expenses'),
+                    subtitle: const Text('Debug mode only'),
+                    trailing: _isSeeding
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.play_arrow_outlined),
+                    onTap: _isSeeding ? null : _seedDebugData,
+                  ),
+                ],
               ],
             ),
           ),

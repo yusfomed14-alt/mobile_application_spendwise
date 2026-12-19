@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
+import 'core/database/debug_expense_seeder.dart';
 import 'core/database/spendwise_database.dart';
 import 'features/budgets/data/datasources/budget_local_datasource.dart';
 import 'features/budgets/data/repositories/budget_repository_impl.dart';
@@ -60,6 +62,10 @@ class AppDependencies {
 
   List<SingleChildWidget> createProviders() {
     return [
+      if (kDebugMode)
+        Provider<DebugExpenseSeeder>(
+          create: (_) => DebugExpenseSeeder(database),
+        ),
       ChangeNotifierProvider<SettingsProvider>(
         create: (_) => SettingsProvider(
           getSettings: GetSettings(settingsRepository),
