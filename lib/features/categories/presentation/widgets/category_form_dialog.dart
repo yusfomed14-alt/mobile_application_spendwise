@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/theme/category_icons.dart';
 import '../../../../core/utils/expense_validator.dart';
 import '../../domain/entities/category.dart';
@@ -37,8 +38,11 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text(widget.existing == null ? 'New Category' : 'Edit Category'),
+      title: Text(
+        widget.existing == null ? l10n.newCategory : l10n.editCategory,
+      ),
       content: SingleChildScrollView(
         child: Form(
           key: _formKey,
@@ -49,11 +53,15 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
               TextFormField(
                 controller: _nameController,
                 autofocus: true,
-                decoration: const InputDecoration(labelText: 'Category name'),
-                validator: ExpenseValidator.validateCategoryName,
+                decoration: InputDecoration(labelText: l10n.categoryNameLabel),
+                validator: (val) =>
+                    ExpenseValidator.validateCategoryName(val, l10n: l10n),
               ),
               const SizedBox(height: 16),
-              Text('Icon', style: Theme.of(context).textTheme.labelLarge),
+              Text(
+                l10n.iconLabel,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -68,7 +76,10 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
                 ],
               ),
               const SizedBox(height: 16),
-              Text('Color', style: Theme.of(context).textTheme.labelLarge),
+              Text(
+                l10n.colorLabel,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -98,7 +109,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -109,7 +120,7 @@ class _CategoryFormDialogState extends State<CategoryFormDialog> {
               colorValue: _colorValue,
             ));
           },
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );

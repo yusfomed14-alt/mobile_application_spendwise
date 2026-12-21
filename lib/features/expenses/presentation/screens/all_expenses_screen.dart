@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/money_formatter.dart';
 import '../../../categories/presentation/providers/category_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
+import '../../../settings/presentation/widgets/pdf_export_options_dialog.dart';
 import '../../domain/entities/expense.dart';
 import '../../domain/entities/expense_filter.dart';
 import '../providers/expense_provider.dart';
@@ -24,6 +26,8 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
   final _searchController = TextEditingController();
   int? _categoryId;
   DateTimeRange? _dateRange;
+  ExpenseSortType _sortType = ExpenseSortType.dateDesc;
+  bool _isExporting = false;
 
   @override
   void initState() {
@@ -46,7 +50,25 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
         categoryId: _categoryId,
         startDate: _dateRange?.start,
         endDate: _dateRange?.end,
+        sortType: _sortType,
       ),
+    );
+  }
+
+  Future<void> _exportFilteredPdf() async {
+    final expenseProvider = context.read<ExpenseProvider>();
+    final categoryProvider = context.read<CategoryProvider>();
+    final currency = context.read<SettingsProvider>().currencySymbol;
+
+    await PdfExportOptionsDialog.showAndExport(
+      context: context,
+      allExpenses: expenseProvider.searchResults,
+      categories: categoryProvider.categories,
+      currencySymbol: currency,
+      initialCategoryId: _categoryId,
+      initialDateRange: _dateRange,
+      initialSortType: _sortType,
+      onLoadingChanged: (loading) => setState(() => _isExporting = loading),
     );
   }
 
@@ -70,6 +92,7 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
     setState(() {
       _categoryId = null;
       _dateRange = null;
+      _sortType = ExpenseSortType.dateDesc;
     });
     await _runSearch();
   }
@@ -78,6 +101,7 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
     if (expense.id == null) return;
     final provider = context.read<ExpenseProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final err = await provider.deleteExpense(expense.id!);
     if (!mounted) return;
     if (err != null) {
@@ -87,9 +111,9 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
     messenger.clearSnackBars();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Deleted "${expense.title}"'),
+        content: Text(l10n.deletedItem(expense.title)),
         action: SnackBarAction(
-          label: 'Undo',
+          label: l10n.undo,
           onPressed: () async {
             await provider.undoDelete(expense);
             await _runSearch();
@@ -101,6 +125,7 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final expenseProvider = context.watch<ExpenseProvider>();
     final categoryProvider = context.watch<CategoryProvider>();
     final currency = context.watch<SettingsProvider>().currencySymbol;
@@ -109,14 +134,26 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
     final hasFilters =
         _searchController.text.isNotEmpty ||
         _categoryId != null ||
-        _dateRange != null;
+        _dateRange != null ||
+        _sortType != ExpenseSortType.dateDesc;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('All Expenses'),
+        title: Text(l10n.allExpenses),
         actions: [
           if (hasFilters)
-            TextButton(onPressed: _clearFilters, child: const Text('Clear')),
+            TextButton(onPressed: _clearFilters, child: Text(l10n.clear)),
+          IconButton(
+            tooltip: l10n.sharePdfAction,
+            icon: _isExporting
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.picture_as_pdf_outlined),
+            onPressed: _isExporting ? null : _exportFilteredPdf,
+          ),
         ],
       ),
       body: Column(
@@ -126,19 +163,24 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
             categories: categoryProvider.categories,
             selectedCategoryId: _categoryId,
             dateRange: _dateRange,
+            sortType: _sortType,
             onQueryChanged: _runSearch,
             onCategoryChanged: (val) {
               setState(() => _categoryId = val);
               _runSearch();
             },
             onPickDateRange: _pickDateRange,
+            onSortChanged: (val) {
+              setState(() => _sortType = val);
+              _runSearch();
+            },
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('${results.length} matching'),
+                Text(l10n.matchingCount(results.length)),
                 Text(
                   MoneyFormatter.format(total, currencySymbol: currency),
                   style: Theme.of(context).textTheme.titleSmall
@@ -151,9 +193,9 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
             child: expenseProvider.isSearching
                 ? const Center(child: CircularProgressIndicator())
                 : results.isEmpty
-                ? const EmptyExpensesView(
-                    title: 'No matching expenses',
-                    subtitle: 'Try adjusting your search or filter criteria.',
+                ? EmptyExpensesView(
+                    title: l10n.noMatchingExpenses,
+                    subtitle: l10n.tryAdjustingFilters,
                   )
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),

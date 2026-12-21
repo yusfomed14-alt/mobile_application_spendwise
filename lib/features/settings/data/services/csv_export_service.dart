@@ -1,13 +1,11 @@
-import 'dart:io';
 import 'dart:ui';
-
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../../../core/utils/date_utils.dart';
 import '../../../categories/domain/entities/category.dart';
 import '../../../expenses/domain/entities/expense.dart';
+import 'csv_share_platform_io.dart'
+    if (dart.library.js_interop) 'csv_share_platform_web.dart'
+    as platform_share;
 
 /// Builds and shares RFC-4180 CSV exports of expenses offline.
 class CsvExportService {
@@ -40,20 +38,13 @@ class CsvExportService {
     Rect? sharePositionOrigin,
   }) async {
     final csv = buildCsv(expenses: expenses, categoriesById: categoriesById);
-    final dir = await getTemporaryDirectory();
     final fileName =
         'spendwise_expenses_${AppDateUtils.dateKey(DateTime.now())}.csv';
-    final file = File(p.join(dir.path, fileName));
-    await file.writeAsString(csv);
-
-    await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path, mimeType: 'text/csv')],
-        subject: 'SpendWise Expenses Export',
-        sharePositionOrigin: sharePositionOrigin,
-      ),
+    return platform_share.shareCsvFile(
+      csv: csv,
+      fileName: fileName,
+      sharePositionOrigin: sharePositionOrigin,
     );
-    return file.path;
   }
 
   String _escapeCsv(String value) {

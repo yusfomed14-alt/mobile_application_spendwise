@@ -66,6 +66,24 @@ void main() {
     final countRow = await db.rawQuery('SELECT COUNT(*) AS cnt FROM expenses');
     expect(Sqflite.firstIntValue(countRow), 5000);
 
+    // Insert a real user expense and verify clearSeededExpenses only deletes seeded rows.
+    await db.insert('expenses', {
+      'title': 'Coffee',
+      'amount': 3500.0,
+      'category_id': 1,
+      'date': '2026-12-12',
+      'note': 'Morning espresso',
+      'created_at': '2026-12-12T08:00:00.000',
+      'updated_at': '2026-12-12T08:00:00.000',
+    });
+
+    final removed = await seeder.clearSeededExpenses();
+    expect(removed, 5000);
+
+    final remainingRows = await db.query('expenses');
+    expect(remainingRows.length, 1);
+    expect(remainingRows.single['title'], 'Coffee');
+
     await dbWrapper.close();
   });
 }

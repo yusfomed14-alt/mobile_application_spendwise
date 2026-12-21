@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../categories/presentation/providers/category_provider.dart';
 import '../../../categories/presentation/widgets/category_icon_badge.dart';
 import '../../../expenses/presentation/providers/expense_provider.dart';
@@ -73,6 +74,7 @@ class BudgetsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final expenseProvider = context.watch<ExpenseProvider>();
     final budgetProvider = context.watch<BudgetProvider>();
     final categories = context.watch<CategoryProvider>().categories;
@@ -89,7 +91,7 @@ class BudgetsScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Budgets')),
+      appBar: AppBar(title: Text(l10n.budgets)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -100,18 +102,18 @@ class BudgetsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Monthly Budget',
+            l10n.monthlyBudgetLabel,
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
           const SizedBox(height: 8),
           BudgetProgressCard(
-            title: 'Overall Monthly Limit',
+            title: l10n.overallMonthlyLimit,
             progress: overallProgress,
             currencySymbol: currency,
             onEdit: () => _editBudget(
               context,
-              title: 'Overall Monthly Budget',
+              title: l10n.overallMonthlyBudget,
               categoryId: null,
               currentAmount: overallBudget?.amount,
             ),
@@ -121,7 +123,7 @@ class BudgetsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Category Budgets',
+            l10n.categoryBudgets,
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.w600),
           ),
@@ -135,8 +137,12 @@ class BudgetsScreen extends StatelessWidget {
                   budget: catBudget,
                   spent: catSpent,
                 );
+                final displayName = l10n.localizeCategoryName(
+                  cat.name,
+                  isDefault: cat.isDefault,
+                );
                 return BudgetProgressCard(
-                  title: cat.name,
+                  title: displayName,
                   progress: progress,
                   currencySymbol: currency,
                   leading: CategoryIconBadge(
@@ -146,7 +152,7 @@ class BudgetsScreen extends StatelessWidget {
                   ),
                   onEdit: () => _editBudget(
                     context,
-                    title: '${cat.name} Budget',
+                    title: l10n.categoryBudgetTitle(displayName),
                     categoryId: cat.id,
                     currentAmount: catBudget?.amount,
                   ),

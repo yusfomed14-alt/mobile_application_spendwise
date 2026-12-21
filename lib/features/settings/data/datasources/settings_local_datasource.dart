@@ -12,7 +12,9 @@ class SettingsLocalDatasource {
 
   static const String _currencyKey = 'currency_symbol';
   static const String _themeKey = 'theme_mode';
+  static const String _languageKey = 'language_code';
   static const String _lastCategoryKey = 'last_category_id';
+  static const String _geminiApiKey = 'gemini_api_key';
 
   Future<AppSettings> getSettings() async {
     final db = await _database.database;
@@ -24,7 +26,9 @@ class SettingsLocalDatasource {
     return AppSettings(
       currencySymbol: map[_currencyKey] ?? AppConstants.defaultCurrencySymbol,
       themeMode: map[_themeKey] ?? AppConstants.defaultThemeMode,
+      languageCode: map[_languageKey] ?? AppConstants.defaultLanguageCode,
       lastCategoryId: int.tryParse(map[_lastCategoryKey] ?? ''),
+      geminiApiKey: map[_geminiApiKey] ?? '',
     );
   }
 

@@ -42,12 +42,32 @@ class SettingsRepositoryImpl implements SettingsRepository {
   }
 
   @override
+  Future<Result<void>> setLanguageCode(String languageCode) async {
+    try {
+      await _datasource.putSetting('language_code', languageCode);
+      return const Success(null);
+    } on DatabaseException catch (e) {
+      return Failure(DatabaseFailure('Failed to update language: $e'));
+    }
+  }
+
+  @override
   Future<Result<void>> setLastCategoryId(int categoryId) async {
     try {
       await _datasource.putSetting('last_category_id', categoryId.toString());
       return const Success(null);
     } on DatabaseException catch (e) {
       return Failure(DatabaseFailure('Failed to save last category: $e'));
+    }
+  }
+
+  @override
+  Future<Result<void>> setGeminiApiKey(String apiKey) async {
+    try {
+      await _datasource.putSetting('gemini_api_key', apiKey.trim());
+      return const Success(null);
+    } on DatabaseException catch (e) {
+      return Failure(DatabaseFailure('Failed to save Gemini API key: $e'));
     }
   }
 }

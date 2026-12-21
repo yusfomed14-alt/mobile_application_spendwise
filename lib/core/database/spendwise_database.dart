@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../features/settings/data/services/currency_conversion_service.dart';
 import '../constants/app_constants.dart';
+import '../utils/money_formatter.dart';
 
 /// Default category seed definitions (icon keys map to const IconData in UI).
 class DefaultCategorySeed {
@@ -78,13 +81,16 @@ class SpendWiseDatabase {
   Future<Database> _open() async {
     final path =
         customPath ??
-        p.join(await getDatabasesPath(), AppConstants.databaseName);
+        (kIsWeb
+            ? AppConstants.databaseName
+            : p.join(await getDatabasesPath(), AppConstants.databaseName));
     final options = OpenDatabaseOptions(
       version: AppConstants.databaseVersion,
       onConfigure: (db) async {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
 
     if (factoryOverride != null) {
@@ -95,6 +101,7 @@ class SpendWiseDatabase {
       version: options.version,
       onConfigure: options.onConfigure,
       onCreate: options.onCreate,
+      onUpgrade: options.onUpgrade,
     );
   }
 
@@ -176,7 +183,122 @@ class SpendWiseDatabase {
       'key': 'theme_mode',
       'value': AppConstants.defaultThemeMode,
     });
+    batch.insert('settings', {
+      'key': 'language_code',
+      'value': AppConstants.defaultLanguageCode,
+    });
     await batch.commit(noResult: true);
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.update(
+        'settings',
+        {'value': AppConstants.defaultCurrencySymbol},
+        where: 'key = ? AND value = ?',
+        whereArgs: ['currency_symbol', r'$'],
+      );
+    }
+    if (oldVersion < 3) {
+      await db.insert('settings', {
+        'key': 'language_code',
+        'value': AppConstants.defaultLanguageCode,
+      }, conflictAlgorithm: ConflictAlgorithm.ignore);
+    }
+  }
+
+  /// Returns true if any expense or budget rows currently exist.
+  Future<bool> hasAnyFinancialData() async {
+    final db = await database;
+    final expCount =
+        Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM expenses'),
+        ) ??
+        0;
+    if (expCount > 0) return true;
+    final budCount =
+        Sqflite.firstIntValue(
+          await db.rawQuery('SELECT COUNT(*) FROM budgets'),
+        ) ??
+        0;
+    return budCount > 0;
+  }
+
+  /// Atomically converts all stored expense and budget amounts by [rate]
+  /// and updates the persisted `currency_symbol` to [targetCurrencySymbol].
+  Future<void> convertAllAmounts({
+    required double rate,
+    required String targetCurrencySymbol,
+  }) async {
+    if (rate <= 0 || !rate.isFinite) {
+      throw ArgumentError.value(rate, 'rate', 'Exchange rate must be > 0');
+    }
+    final db = await database;
+    final decimals = MoneyFormatter.defaultDecimalDigits(targetCurrencySymbol);
+    final nowIso = DateTime.now().toIso8601String();
+
+    await db.transaction((txn) async {
+      final expenses = await txn.query('expenses', columns: ['id', 'amount']);
+      final batch = txn.batch();
+
+      for (final row in expenses) {
+        final id = row['id'] as int;
+        final amount = (row['amount'] as num).toDouble();
+        final converted = CurrencyConversionService.convertAmount(
+          amount,
+          rate,
+          decimalDigits: decimals,
+          enforcePositive: true,
+        );
+        batch.update(
+          'expenses',
+          {'amount': converted, 'updated_at': nowIso},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+
+      final budgets = await txn.query('budgets', columns: ['id', 'amount']);
+      for (final row in budgets) {
+        final id = row['id'] as int;
+        final amount = (row['amount'] as num).toDouble();
+        final converted = CurrencyConversionService.convertAmount(
+          amount,
+          rate,
+          decimalDigits: decimals,
+          enforcePositive: false,
+        );
+        batch.update(
+          'budgets',
+          {'amount': converted, 'updated_at': nowIso},
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+      }
+
+      batch.insert('settings', {
+        'key': 'currency_symbol',
+        'value': targetCurrencySymbol,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Removes all user data (expenses, budgets, custom categories) while
+  /// keeping the 8 default categories and user preferences intact.
+  Future<void> clearAllData() async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('expenses');
+      await txn.delete('budgets');
+      await txn.delete('categories', where: 'is_default = ?', whereArgs: [0]);
+      await txn.delete(
+        'settings',
+        where: 'key = ?',
+        whereArgs: ['last_category_id'],
+      );
+    });
   }
 
   Future<void> close() async {

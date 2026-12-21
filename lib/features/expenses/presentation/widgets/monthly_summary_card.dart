@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/utils/money_formatter.dart';
 import '../../../budgets/domain/entities/budget_progress.dart';
 
@@ -22,6 +23,7 @@ class MonthlySummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final hasBudget = budgetProgress.status != BudgetStatus.noBudget;
@@ -37,13 +39,13 @@ class MonthlySummaryCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Total Spent',
+                  l10n.totalSpent,
                   style: theme.textTheme.labelLarge?.copyWith(
                     color: colors.onPrimaryContainer.withValues(alpha: 0.8),
                   ),
                 ),
                 Text(
-                  '$expenseCount ${expenseCount == 1 ? 'expense' : 'expenses'}',
+                  l10n.expenseCountLabel(expenseCount),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: colors.onPrimaryContainer.withValues(alpha: 0.8),
                   ),
@@ -53,6 +55,7 @@ class MonthlySummaryCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               MoneyFormatter.format(totalSpent, currencySymbol: currencySymbol),
+              textDirection: TextDirection.ltr,
               style: theme.textTheme.headlineMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colors.onPrimaryContainer,
@@ -61,7 +64,9 @@ class MonthlySummaryCard extends StatelessWidget {
             if (changePercent != null) ...[
               const SizedBox(height: 4),
               Text(
-                '${MoneyFormatter.formatSignedPercent(changePercent!)} vs last month',
+                l10n.vsLastMonthValue(
+                  MoneyFormatter.formatSignedPercent(changePercent!),
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onPrimaryContainer.withValues(alpha: 0.85),
                 ),
@@ -86,7 +91,13 @@ class MonthlySummaryCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                'Budget: ${MoneyFormatter.format(budgetProgress.limit, currencySymbol: currencySymbol)} (${budgetProgress.percentUsed.toStringAsFixed(0)}% used)',
+                l10n.budgetLine(
+                  MoneyFormatter.format(
+                    budgetProgress.limit,
+                    currencySymbol: currencySymbol,
+                  ),
+                  budgetProgress.percentUsed.toStringAsFixed(0),
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onPrimaryContainer,
                 ),

@@ -53,7 +53,7 @@ void main() {
       expect(find.text('Amount must be greater than 0'), findsOneWidget);
 
       // Enter valid amount -> saves to SQLite and returns to Home.
-      await tester.enterText(find.byType(TextFormField).at(0), '4.75');
+      await tester.enterText(find.byType(TextFormField).at(0), '2500');
       await tester.tap(find.text('Save Expense'));
       for (var i = 0; i < 20; i++) {
         await tester.runAsync(
@@ -65,6 +65,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Coffee'), findsOneWidget);
+      expect(find.text('IQD 2,500'), findsWidgets);
       expect(find.text('No expenses this month'), findsNothing);
 
       await tester.pumpWidget(const SizedBox.shrink());

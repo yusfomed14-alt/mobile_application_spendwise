@@ -62,6 +62,7 @@ class AppDependencies {
 
   List<SingleChildWidget> createProviders() {
     return [
+      Provider<SpendWiseDatabase>.value(value: database),
       if (kDebugMode)
         Provider<DebugExpenseSeeder>(
           create: (_) => DebugExpenseSeeder(database),
@@ -71,7 +72,9 @@ class AppDependencies {
           getSettings: GetSettings(settingsRepository),
           updateCurrency: UpdateCurrency(settingsRepository),
           updateThemeMode: UpdateThemeMode(settingsRepository),
+          updateLanguage: UpdateLanguage(settingsRepository),
           updateLastCategory: UpdateLastCategory(settingsRepository),
+          updateGeminiApiKey: UpdateGeminiApiKey(settingsRepository),
         )..loadSettings(),
       ),
       ChangeNotifierProvider<CategoryProvider>(

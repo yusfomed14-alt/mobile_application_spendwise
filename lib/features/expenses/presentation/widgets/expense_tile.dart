@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/utils/money_formatter.dart';
 import '../../../categories/domain/entities/category.dart';
 import '../../../categories/presentation/widgets/category_icon_badge.dart';
@@ -25,7 +26,13 @@ class ExpenseTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final catName = category?.name ?? 'Category';
+    final l10n = context.l10n;
+    final catName = category == null
+        ? l10n.categoryLabel
+        : l10n.localizeCategoryName(
+            category!.name,
+            isDefault: category!.isDefault,
+          );
     final iconKey = category?.iconKey ?? 'more_horiz';
     final colorValue = category?.colorValue ?? 0xFF546E7A;
 
@@ -58,6 +65,7 @@ class ExpenseTile extends StatelessWidget {
         ),
         trailing: Text(
           MoneyFormatter.format(expense.amount, currencySymbol: currencySymbol),
+          textDirection: TextDirection.ltr,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w600,
           ),

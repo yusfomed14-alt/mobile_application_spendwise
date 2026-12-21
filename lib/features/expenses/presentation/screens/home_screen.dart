@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../budgets/domain/entities/budget_progress.dart';
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (expense.id == null) return;
     final expenseProvider = context.read<ExpenseProvider>();
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
     final err = await expenseProvider.deleteExpense(expense.id!);
     if (!mounted) return;
     if (err != null) {
@@ -57,9 +59,9 @@ class _HomeScreenState extends State<HomeScreen> {
     messenger.clearSnackBars();
     messenger.showSnackBar(
       SnackBar(
-        content: Text('Deleted "${expense.title}"'),
+        content: Text(l10n.deletedItem(expense.title)),
         action: SnackBarAction(
-          label: 'Undo',
+          label: l10n.undo,
           onPressed: () => expenseProvider.undoDelete(expense),
         ),
       ),
@@ -68,6 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final expenseProvider = context.watch<ExpenseProvider>();
     final categoryProvider = context.watch<CategoryProvider>();
     final budgetProvider = context.watch<BudgetProvider>();
@@ -84,6 +87,8 @@ class _HomeScreenState extends State<HomeScreen> {
       categoryTotals: expenseProvider.categoryTotals,
     );
     final alerts = _collectAlerts(
+      l10n,
+      categoryProvider,
       budgetProvider,
       expenseProvider,
       overallProgress,
@@ -92,10 +97,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('SpendWise'),
+        title: Text(l10n.appName),
         actions: [
           IconButton(
-            tooltip: 'Search & Filter',
+            tooltip: l10n.searchAndFilterTooltip,
             icon: const Icon(Icons.search),
             onPressed: () =>
                 Navigator.pushNamed(context, AppRoutes.allExpenses),
@@ -127,10 +132,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 16),
                 if (grouped.isEmpty)
                   EmptyExpensesView(
-                    title: 'No expenses this month',
-                    subtitle:
-                        'Tap + to log your first expense for ${AppDateUtils.formatMonthYear(expenseProvider.selectedMonthKey)}.',
-                    actionLabel: 'Add Expense',
+                    title: l10n.noExpensesThisMonth,
+                    subtitle: l10n.tapPlusToLog(
+                      AppDateUtils.formatMonthYear(
+                        expenseProvider.selectedMonthKey,
+                        languageCode: l10n.languageCode,
+                      ),
+                    ),
+                    actionLabel: l10n.addExpense,
                     onAction: () =>
                         Navigator.pushNamed(context, AppRoutes.addEditExpense),
                   )
@@ -152,6 +161,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<({String label, BudgetProgress progress})> _collectAlerts(
+    AppLocalizations l10n,
+    CategoryProvider categoryProvider,
     BudgetProvider budgetProvider,
     ExpenseProvider expenseProvider,
     BudgetProgress overallProgress,
@@ -159,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final alerts = <({String label, BudgetProgress progress})>[];
     if (overallProgress.status == BudgetStatus.warning ||
         overallProgress.status == BudgetStatus.exceeded) {
-      alerts.add((label: 'Monthly Budget', progress: overallProgress));
+      alerts.add((label: l10n.monthlyBudgetLabel, progress: overallProgress));
     }
     for (final catTotal in expenseProvider.categoryTotals) {
       final catBudget = budgetProvider.budgetForCategory(catTotal.categoryId);
@@ -170,7 +181,14 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (progress.status == BudgetStatus.warning ||
           progress.status == BudgetStatus.exceeded) {
-        alerts.add((label: catTotal.categoryName, progress: progress));
+        final cat = categoryProvider.findById(catTotal.categoryId);
+        alerts.add((
+          label: l10n.localizeCategoryName(
+            catTotal.categoryName,
+            isDefault: cat?.isDefault ?? true,
+          ),
+          progress: progress,
+        ));
       }
     }
     return alerts;

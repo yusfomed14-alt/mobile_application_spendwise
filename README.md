@@ -40,23 +40,35 @@ lib/
 ### Prerequisites
 - Flutter SDK (`3.50+`, Dart `3.14+`)
 - **Android:** Android SDK & an Android emulator or physical device
-- **iOS (macOS only):** Xcode + CocoaPods (`sudo gem install cocoapods`) and an iOS Simulator or physical iPhone/iPad
+- **Web (Chrome / Edge):** Google Chrome and/or Microsoft Edge
 
 ### Install dependencies
 ```bash
 flutter pub get
 ```
 
-### Run on Android or iOS (macOS for iOS)
+If you need to regenerate the SQLite WebAssembly/worker assets in `web/` (`sqlite3.wasm` and `sqflite_sw.js`):
 ```bash
-flutter devices
-flutter run
+dart run sqflite_common_ffi_web:setup
 ```
 
-For iOS on macOS, install Pods if needed:
+### Run on Android
+List available emulators or connected Android devices, launch an emulator if needed, and run:
 ```bash
-cd ios && pod install && cd ..
-flutter run -d ios
+flutter devices
+flutter emulators
+flutter emulators --launch <emulator_id>
+flutter run -d android
+```
+
+### Run on Google Chrome or Microsoft Edge
+Use a consistent `--web-port` so browser IndexedDB storage (used by `sqflite_common_ffi_web`) persists across runs:
+```bash
+flutter run -d chrome --web-port 8080
+```
+or
+```bash
+flutter run -d edge --web-port 8080
 ```
 
 ## Running Tests & Static Checks
@@ -68,13 +80,18 @@ flutter test
 
 ## Building Release Binaries
 
-### Android APK
+### Android APK / App Bundle
 ```bash
 flutter build apk --release
 ```
 Output: `build/app/outputs/flutter-apk/app-release.apk`
 
-### iOS IPA (macOS with Xcode)
 ```bash
-flutter build ipa
+flutter build appbundle --release
 ```
+
+### Web (Chrome / Edge)
+```bash
+flutter build web --release
+```
+Output: `build/web/`

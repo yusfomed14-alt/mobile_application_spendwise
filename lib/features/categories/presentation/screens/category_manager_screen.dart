@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../domain/entities/category.dart';
 import '../providers/category_provider.dart';
 import '../widgets/category_form_dialog.dart';
@@ -41,24 +42,40 @@ class CategoryManagerScreen extends StatelessWidget {
 
   Future<void> _deleteCategory(BuildContext context, Category category) async {
     if (category.id == null) return;
+    final l10n = context.l10n;
     final error = await context.read<CategoryProvider>().deleteCategory(
       category.id!,
     );
     if (!context.mounted) return;
+    final displayError =
+        error != null && error.contains('used by existing expenses')
+        ? l10n.categoryInUseError
+        : error;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error ?? 'Deleted "${category.name}"')),
+      SnackBar(
+        content: Text(
+          displayError ??
+              l10n.deletedItem(
+                l10n.localizeCategoryName(
+                  category.name,
+                  isDefault: category.isDefault,
+                ),
+              ),
+        ),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final provider = context.watch<CategoryProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Categories')),
+      appBar: AppBar(title: Text(l10n.categoriesTitle)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openForm(context),
-        tooltip: 'Add category',
+        tooltip: l10n.addCategoryTooltip,
         child: const Icon(Icons.add),
       ),
       body: ListView.separated(
@@ -73,20 +90,26 @@ class CategoryManagerScreen extends StatelessWidget {
                 iconKey: cat.iconKey,
                 colorValue: cat.colorValue,
               ),
-              title: Text(cat.name),
-              subtitle: Text(cat.isDefault ? 'Default category' : 'Custom'),
+              title: Text(
+                l10n.localizeCategoryName(cat.name, isDefault: cat.isDefault),
+              ),
+              subtitle: Text(
+                cat.isDefault
+                    ? l10n.defaultCategoryLabel
+                    : l10n.customCategoryLabel,
+              ),
               trailing: cat.isDefault
                   ? null
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          tooltip: 'Edit category',
+                          tooltip: l10n.editCategoryTooltip,
                           icon: const Icon(Icons.edit_outlined),
                           onPressed: () => _openForm(context, cat),
                         ),
                         IconButton(
-                          tooltip: 'Delete category',
+                          tooltip: l10n.deleteCategoryTooltip,
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () => _deleteCategory(context, cat),
                         ),

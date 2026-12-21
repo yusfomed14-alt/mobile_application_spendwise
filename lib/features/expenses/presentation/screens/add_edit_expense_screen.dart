@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/utils/amount_input_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
 import '../../../../core/utils/expense_validator.dart';
+import '../../../../core/utils/money_formatter.dart';
 import '../../../budgets/presentation/providers/budget_provider.dart';
 import '../../../categories/presentation/providers/category_provider.dart';
 import '../../../settings/presentation/providers/settings_provider.dart';
@@ -36,8 +39,14 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   void initState() {
     super.initState();
     final existing = widget.expense;
+    final currency = context.read<SettingsProvider>().currencySymbol;
     _amountController = TextEditingController(
-      text: existing != null ? existing.amount.toStringAsFixed(2) : '',
+      text: existing != null
+          ? MoneyFormatter.formatInputAmount(
+              existing.amount,
+              currencySymbol: currency,
+            )
+          : '',
     );
     _titleController = TextEditingController(text: existing?.title ?? '');
     _noteController = TextEditingController(text: existing?.note ?? '');
@@ -72,8 +81,12 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
   }
 
   Future<void> _save() async {
+    final l10n = context.l10n;
     if (!_formKey.currentState!.validate()) return;
-    final categoryErr = ExpenseValidator.validateCategory(_selectedCategoryId);
+    final categoryErr = ExpenseValidator.validateCategory(
+      _selectedCategoryId,
+      l10n: l10n,
+    );
     if (categoryErr != null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(categoryErr)));
@@ -118,12 +131,15 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final categories = context.watch<CategoryProvider>().categories;
     final currency = context.watch<SettingsProvider>().currencySymbol;
     _selectedCategoryId ??= categories.isNotEmpty ? categories.first.id : null;
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Edit Expense' : 'Add Expense')),
+      appBar: AppBar(
+        title: Text(_isEditing ? l10n.editExpense : l10n.addExpense),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -132,36 +148,52 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
             TextFormField(
               controller: _amountController,
               autofocus: !_isEditing,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+              textDirection: TextDirection.ltr,
+              keyboardType: TextInputType.numberWithOptions(
+                decimal: MoneyFormatter.defaultDecimalDigits(currency) > 0,
               ),
+              inputFormatters: [
+                AmountInputFormatter(
+                  allowDecimal:
+                      MoneyFormatter.defaultDecimalDigits(currency) > 0,
+                ),
+              ],
               style: Theme.of(context).textTheme.headlineSmall,
               decoration: InputDecoration(
-                labelText: 'Amount',
+                labelText: l10n.amountLabel,
                 prefixText: currency,
-                hintText: '0.00',
+                hintText: MoneyFormatter.defaultDecimalDigits(currency) == 0
+                    ? '0'
+                    : '0.00',
               ),
-              validator: ExpenseValidator.validateAmount,
+              validator: (val) =>
+                  ExpenseValidator.validateAmount(val, l10n: l10n),
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _titleController,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                labelText: 'Title',
-                hintText: 'e.g. Groceries, Coffee, Bus Pass',
+              decoration: InputDecoration(
+                labelText: l10n.titleLabel,
+                hintText: l10n.titleHint,
               ),
-              validator: ExpenseValidator.validateTitle,
+              validator: (val) =>
+                  ExpenseValidator.validateTitle(val, l10n: l10n),
             ),
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.calendar_today_outlined),
-              title: const Text('Date'),
-              subtitle: Text(AppDateUtils.formatFullDate(_selectedDate)),
+              title: Text(l10n.dateLabel),
+              subtitle: Text(
+                AppDateUtils.formatFullDate(
+                  _selectedDate,
+                  languageCode: l10n.languageCode,
+                ),
+              ),
               trailing: TextButton(
                 onPressed: _pickDate,
-                child: const Text('Change'),
+                child: Text(l10n.change),
               ),
               onTap: _pickDate,
             ),
@@ -176,14 +208,15 @@ class _AddEditExpenseScreenState extends State<AddEditExpenseScreen> {
               controller: _noteController,
               maxLines: 2,
               textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(labelText: 'Note (optional)'),
-              validator: ExpenseValidator.validateNote,
+              decoration: InputDecoration(labelText: l10n.noteOptionalLabel),
+              validator: (val) =>
+                  ExpenseValidator.validateNote(val, l10n: l10n),
             ),
             const SizedBox(height: 24),
             FilledButton.icon(
               onPressed: _isSaving ? null : _save,
               icon: const Icon(Icons.check),
-              label: Text(_isEditing ? 'Update Expense' : 'Save Expense'),
+              label: Text(_isEditing ? l10n.updateExpense : l10n.saveExpense),
             ),
           ],
         ),

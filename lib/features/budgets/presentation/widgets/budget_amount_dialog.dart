@@ -1,6 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
+import '../../../../core/utils/amount_input_formatter.dart';
 import '../../../../core/utils/expense_validator.dart';
+import '../../../../core/utils/money_formatter.dart';
 
 /// Dialog for setting or updating a monthly or category budget limit.
 class BudgetAmountDialog extends StatefulWidget {
@@ -28,7 +31,10 @@ class _BudgetAmountDialogState extends State<BudgetAmountDialog> {
     super.initState();
     _controller = TextEditingController(
       text: widget.initialAmount != null
-          ? widget.initialAmount!.toStringAsFixed(2)
+          ? MoneyFormatter.formatInputAmount(
+              widget.initialAmount!,
+              currencySymbol: widget.currencySymbol,
+            )
           : '',
     );
   }
@@ -41,6 +47,7 @@ class _BudgetAmountDialogState extends State<BudgetAmountDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       title: Text(widget.title),
       content: Form(
@@ -48,19 +55,34 @@ class _BudgetAmountDialogState extends State<BudgetAmountDialog> {
         child: TextFormField(
           controller: _controller,
           autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(
-            labelText: 'Budget limit',
-            prefixText: widget.currencySymbol,
-            hintText: '0.00',
+          textDirection: TextDirection.ltr,
+          keyboardType: TextInputType.numberWithOptions(
+            decimal:
+                MoneyFormatter.defaultDecimalDigits(widget.currencySymbol) > 0,
           ),
-          validator: ExpenseValidator.validateBudgetAmount,
+          inputFormatters: [
+            AmountInputFormatter(
+              allowDecimal:
+                  MoneyFormatter.defaultDecimalDigits(widget.currencySymbol) >
+                  0,
+            ),
+          ],
+          decoration: InputDecoration(
+            labelText: l10n.budgetLimitLabel,
+            prefixText: widget.currencySymbol,
+            hintText:
+                MoneyFormatter.defaultDecimalDigits(widget.currencySymbol) == 0
+                ? '0'
+                : '0.00',
+          ),
+          validator: (val) =>
+              ExpenseValidator.validateBudgetAmount(val, l10n: l10n),
         ),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: () {
@@ -70,7 +92,7 @@ class _BudgetAmountDialogState extends State<BudgetAmountDialog> {
             );
             Navigator.pop(context, amount);
           },
-          child: const Text('Save'),
+          child: Text(l10n.save),
         ),
       ],
     );

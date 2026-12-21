@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/utils/money_formatter.dart';
 import '../../domain/entities/budget_progress.dart';
 
@@ -24,6 +25,7 @@ class BudgetProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final hasBudget = progress.status != BudgetStatus.noBudget;
@@ -56,8 +58,22 @@ class BudgetProgressCard extends StatelessWidget {
                       ),
                       Text(
                         hasBudget
-                            ? '${MoneyFormatter.format(progress.spent, currencySymbol: currencySymbol)} of ${MoneyFormatter.format(progress.limit, currencySymbol: currencySymbol)}'
-                            : '${MoneyFormatter.format(progress.spent, currencySymbol: currencySymbol)} spent • No budget',
+                            ? l10n.budgetSpentOfLimit(
+                                MoneyFormatter.format(
+                                  progress.spent,
+                                  currencySymbol: currencySymbol,
+                                ),
+                                MoneyFormatter.format(
+                                  progress.limit,
+                                  currencySymbol: currencySymbol,
+                                ),
+                              )
+                            : l10n.budgetSpentNoBudget(
+                                MoneyFormatter.format(
+                                  progress.spent,
+                                  currencySymbol: currencySymbol,
+                                ),
+                              ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -67,12 +83,14 @@ class BudgetProgressCard extends StatelessWidget {
                 ),
                 if (hasBudget && onDelete != null)
                   IconButton(
-                    tooltip: 'Remove budget',
+                    tooltip: l10n.removeBudgetTooltip,
                     icon: const Icon(Icons.delete_outline, size: 20),
                     onPressed: onDelete,
                   ),
                 IconButton(
-                  tooltip: hasBudget ? 'Edit budget' : 'Set budget',
+                  tooltip: hasBudget
+                      ? l10n.editBudgetTooltip
+                      : l10n.setBudgetTooltip,
                   icon: Icon(
                     hasBudget ? Icons.edit_outlined : Icons.add_circle_outline,
                   ),
@@ -97,8 +115,18 @@ class BudgetProgressCard extends StatelessWidget {
                 children: [
                   Text(
                     progress.remaining >= 0
-                        ? '${MoneyFormatter.format(progress.remaining, currencySymbol: currencySymbol)} left'
-                        : '${MoneyFormatter.format(progress.remaining.abs(), currencySymbol: currencySymbol)} over',
+                        ? l10n.budgetLeft(
+                            MoneyFormatter.format(
+                              progress.remaining,
+                              currencySymbol: currencySymbol,
+                            ),
+                          )
+                        : l10n.budgetOver(
+                            MoneyFormatter.format(
+                              progress.remaining.abs(),
+                              currencySymbol: currencySymbol,
+                            ),
+                          ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: progress.remaining < 0
                           ? colors.error

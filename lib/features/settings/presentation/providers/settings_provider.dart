@@ -10,17 +10,22 @@ class SettingsProvider extends ChangeNotifier {
     required this._getSettings,
     required this._updateCurrency,
     required this._updateThemeMode,
+    required this._updateLanguage,
     required this._updateLastCategory,
+    required this._updateGeminiApiKey,
   });
 
   final GetSettings _getSettings;
   final UpdateCurrency _updateCurrency;
   final UpdateThemeMode _updateThemeMode;
+  final UpdateLanguage _updateLanguage;
   final UpdateLastCategory _updateLastCategory;
+  final UpdateGeminiApiKey _updateGeminiApiKey;
 
   AppSettings _settings = const AppSettings(
     currencySymbol: AppConstants.defaultCurrencySymbol,
     themeMode: AppConstants.defaultThemeMode,
+    languageCode: AppConstants.defaultLanguageCode,
   );
   bool _isLoading = false;
   String? _errorMessage;
@@ -28,7 +33,10 @@ class SettingsProvider extends ChangeNotifier {
   AppSettings get settings => _settings;
   String get currencySymbol => _settings.currencySymbol;
   String get themeModeString => _settings.themeMode;
+  String get languageCode => _settings.languageCode;
+  Locale get locale => Locale(_settings.languageCode);
   int? get lastCategoryId => _settings.lastCategoryId;
+  String get geminiApiKey => _settings.geminiApiKey;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -91,6 +99,26 @@ class SettingsProvider extends ChangeNotifier {
     );
   }
 
+  Future<bool> setLanguageCode(String code) async {
+    final normalized = AppConstants.supportedLanguageCodes.contains(code)
+        ? code
+        : AppConstants.defaultLanguageCode;
+    final result = await _updateLanguage(normalized);
+    return result.fold(
+      onSuccess: (_) {
+        _settings = _settings.copyWith(languageCode: normalized);
+        _errorMessage = null;
+        notifyListeners();
+        return true;
+      },
+      onFailure: (failure) {
+        _errorMessage = failure.message;
+        notifyListeners();
+        return false;
+      },
+    );
+  }
+
   Future<void> setLastCategoryId(int categoryId) async {
     final result = await _updateLastCategory(categoryId);
     result.fold(
@@ -99,6 +127,24 @@ class SettingsProvider extends ChangeNotifier {
         notifyListeners();
       },
       onFailure: (_) {},
+    );
+  }
+
+  Future<bool> setGeminiApiKey(String apiKey) async {
+    final trimmed = apiKey.trim();
+    final result = await _updateGeminiApiKey(trimmed);
+    return result.fold(
+      onSuccess: (_) {
+        _settings = _settings.copyWith(geminiApiKey: trimmed);
+        _errorMessage = null;
+        notifyListeners();
+        return true;
+      },
+      onFailure: (failure) {
+        _errorMessage = failure.message;
+        notifyListeners();
+        return false;
+      },
     );
   }
 }

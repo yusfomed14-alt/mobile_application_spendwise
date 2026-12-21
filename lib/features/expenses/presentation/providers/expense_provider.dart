@@ -44,6 +44,7 @@ class ExpenseProvider extends ChangeNotifier {
   ExpenseFilter _activeFilter = const ExpenseFilter();
   bool _isLoading = false;
   bool _isSearching = false;
+  int _searchGeneration = 0;
   String? _errorMessage;
 
   String get selectedMonthKey => _selectedMonthKey;
@@ -176,11 +177,13 @@ class ExpenseProvider extends ChangeNotifier {
   }
 
   Future<void> search(ExpenseFilter filter) async {
+    final gen = ++_searchGeneration;
     _activeFilter = filter;
     _isSearching = true;
     notifyListeners();
 
     final result = await _searchExpenses(filter);
+    if (gen != _searchGeneration) return;
     result.fold(
       onSuccess: (items) {
         _searchResults = items;

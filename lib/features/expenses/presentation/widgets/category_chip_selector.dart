@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/theme/category_icons.dart';
 import '../../../categories/domain/entities/category.dart';
@@ -19,17 +20,21 @@ class CategoryChipSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Category', style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              l10n.categoryLabel,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             TextButton(
               onPressed: () =>
                   Navigator.pushNamed(context, AppRoutes.categories),
-              child: const Text('Manage'),
+              child: Text(l10n.manage),
             ),
           ],
         ),
@@ -46,7 +51,9 @@ class CategoryChipSelector extends StatelessWidget {
                   size: 18,
                   color: Color(cat.colorValue),
                 ),
-                label: Text(cat.name),
+                label: Text(
+                  l10n.localizeCategoryName(cat.name, isDefault: cat.isDefault),
+                ),
                 onSelected: (_) => onSelected(cat.id),
               ),
           ],

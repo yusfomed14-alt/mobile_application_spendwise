@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/l10n/app_localizations.dart';
 import '../../../budgets/domain/entities/budget_progress.dart';
 
 /// Displays 80% warning or 100% exceeded budget alerts.
@@ -12,6 +13,7 @@ class BudgetAlertBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     if (alerts.isEmpty) return const SizedBox.shrink();
 
+    final l10n = context.l10n;
     final hasExceeded = alerts.any(
       (a) => a.progress.status == BudgetStatus.exceeded,
     );
@@ -39,7 +41,7 @@ class BudgetAlertBanner extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  hasExceeded ? 'Budget Exceeded' : 'Budget Alert',
+                  hasExceeded ? l10n.budgetExceeded : l10n.budgetAlert,
                   style: Theme.of(context).textTheme.titleSmall
                       ?.copyWith(color: fgColor, fontWeight: FontWeight.bold),
                 ),
@@ -50,7 +52,10 @@ class BudgetAlertBanner extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  '${item.label}: ${item.progress.percentUsed.toStringAsFixed(0)}% of budget used',
+                  l10n.budgetUsedLine(
+                    item.label,
+                    item.progress.percentUsed.toStringAsFixed(0),
+                  ),
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: fgColor),
                 ),

@@ -122,35 +122,59 @@ class ExpenseLocalDatasource {
     final clauses = <String>[];
     final args = <Object?>[];
 
-    final q = filter.query?.trim();
-    if (q != null && q.isNotEmpty) {
-      clauses.add(
-        '(LOWER(title) LIKE ? OR LOWER(COALESCE(note, \'\')) LIKE ?)',
-      );
-      final pattern = '%${q.toLowerCase()}%';
-      args.add(pattern);
-      args.add(pattern);
-    }
     if (filter.categoryId != null) {
-      clauses.add('category_id = ?');
+      clauses.add('e.category_id = ?');
       args.add(filter.categoryId);
     }
     if (filter.startDate != null) {
-      clauses.add('date >= ?');
+      clauses.add('e.date >= ?');
       args.add(AppDateUtils.dateKey(filter.startDate!));
     }
     if (filter.endDate != null) {
-      clauses.add('date <= ?');
+      clauses.add('e.date <= ?');
       args.add(AppDateUtils.dateKey(filter.endDate!));
     }
 
-    final rows = await db.query(
-      'expenses',
-      where: clauses.isEmpty ? null : clauses.join(' AND '),
-      whereArgs: args.isEmpty ? null : args,
-      orderBy: 'date DESC, id DESC',
-    );
-    return rows.map(ExpenseModel.fromMap).toList();
+    final orderBy = switch (filter.sortType) {
+      ExpenseSortType.dateDesc => 'e.date DESC, e.id DESC',
+      ExpenseSortType.dateAsc => 'e.date ASC, e.id ASC',
+      ExpenseSortType.amountDesc => 'e.amount DESC, e.date DESC, e.id DESC',
+      ExpenseSortType.amountAsc => 'e.amount ASC, e.date DESC, e.id DESC',
+      ExpenseSortType.titleAsc => 'LOWER(e.title) ASC, e.date DESC, e.id DESC',
+    };
+
+    final whereSql = clauses.isEmpty ? '' : 'WHERE ${clauses.join(' AND ')}';
+    final rows = await db.rawQuery('''
+      SELECT e.*, c.name AS category_name
+      FROM expenses e
+      LEFT JOIN categories c ON c.id = e.category_id
+      $whereSql
+      ORDER BY $orderBy
+      ''', args);
+
+    final q = filter.query?.trim().toLowerCase() ?? '';
+    final models = <ExpenseModel>[];
+    for (final row in rows) {
+      final model = ExpenseModel.fromMap(row);
+      if (q.isEmpty) {
+        models.add(model);
+        continue;
+      }
+      final categoryName = (row['category_name'] as String? ?? '')
+          .toLowerCase();
+      final amountText = model.amount.toStringAsFixed(
+        model.amount == model.amount.truncateToDouble() ? 0 : 2,
+      );
+      final matches =
+          model.title.toLowerCase().contains(q) ||
+          (model.note ?? '').toLowerCase().contains(q) ||
+          categoryName.contains(q) ||
+          amountText.contains(q);
+      if (matches) {
+        models.add(model);
+      }
+    }
+    return models;
   }
 
   Future<List<ExpenseModel>> getAllExpenses() async {
