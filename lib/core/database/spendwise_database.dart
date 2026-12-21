@@ -285,6 +285,119 @@ class SpendWiseDatabase {
     });
   }
 
+  /// Returns true if any expense or custom category row exists for translation.
+  Future<bool> hasAnyTranslatableText() async {
+    final db = await database;
+    final hasMatch = Sqflite.firstIntValue(
+      await db.rawQuery(
+        'SELECT EXISTS(SELECT 1 FROM expenses) OR EXISTS(SELECT 1 FROM categories WHERE is_default = 0)',
+      ),
+    );
+    return (hasMatch ?? 0) == 1;
+  }
+
+  /// Collects all distinct user-entered text strings (expense titles, notes,
+  /// and custom category names) for API translation.
+  Future<List<String>> fetchTranslatableTexts() async {
+    final db = await database;
+    final unique = <String>{};
+
+    final expenses = await db.query('expenses', columns: ['title', 'note']);
+    for (final row in expenses) {
+      final title = (row['title'] as String?)?.trim() ?? '';
+      if (title.isNotEmpty) unique.add(title);
+      final note = (row['note'] as String?)?.trim() ?? '';
+      if (note.isNotEmpty) unique.add(note);
+    }
+
+    final customCats = await db.query(
+      'categories',
+      columns: ['name'],
+      where: 'is_default = ?',
+      whereArgs: [0],
+    );
+    for (final row in customCats) {
+      final name = (row['name'] as String?)?.trim() ?? '';
+      if (name.isNotEmpty) unique.add(name);
+    }
+
+    return unique.toList();
+  }
+
+  /// Applies [translations] to matching expense titles/notes and custom
+  /// category names inside one atomic transaction, returning how many rows
+  /// were updated.
+  Future<int> applyTextTranslations({
+    required Map<String, String> translations,
+    String? targetLanguageCode,
+  }) async {
+    final db = await database;
+    final nowIso = DateTime.now().toIso8601String();
+    var updatedCount = 0;
+
+    await db.transaction((txn) async {
+      final batch = txn.batch();
+
+      if (translations.isNotEmpty) {
+        final expenses = await txn.query(
+          'expenses',
+          columns: ['id', 'title', 'note'],
+        );
+        for (final row in expenses) {
+          final id = row['id'] as int;
+          final rawTitle = row['title'] as String? ?? '';
+          final rawNote = row['note'] as String?;
+          final newTitle = translations[rawTitle.trim()] ?? rawTitle;
+          final newNote = rawNote == null
+              ? null
+              : (translations[rawNote.trim()] ?? rawNote);
+
+          if (newTitle != rawTitle || newNote != rawNote) {
+            batch.update(
+              'expenses',
+              {'title': newTitle, 'note': newNote, 'updated_at': nowIso},
+              where: 'id = ?',
+              whereArgs: [id],
+            );
+            updatedCount++;
+          }
+        }
+
+        final customCats = await txn.query(
+          'categories',
+          columns: ['id', 'name'],
+          where: 'is_default = ?',
+          whereArgs: [0],
+        );
+        for (final row in customCats) {
+          final id = row['id'] as int;
+          final rawName = row['name'] as String? ?? '';
+          final newName = translations[rawName.trim()] ?? rawName;
+          if (newName != rawName) {
+            batch.update(
+              'categories',
+              {'name': newName},
+              where: 'id = ?',
+              whereArgs: [id],
+            );
+            updatedCount++;
+          }
+        }
+      }
+
+      if (targetLanguageCode != null) {
+        batch.insert('settings', {
+          'key': 'language_code',
+          'value': targetLanguageCode,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+
+      await batch.commit(noResult: true);
+    });
+
+    return updatedCount;
+  }
+
   /// Removes all user data (expenses, budgets, custom categories) while
   /// keeping the 8 default categories and user preferences intact.
   Future<void> clearAllData() async {

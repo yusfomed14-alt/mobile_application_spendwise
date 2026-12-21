@@ -742,6 +742,77 @@ class AppLocalizations {
     ar: 'تم تحويل جميع المبالغ إلى $targetCode',
   );
 
+  // Translation across languages
+  String get translateDataTitle => _pick(
+    en: 'Translate Expenses & Categories',
+    ckb: 'وەرگێڕانی خەرجی و هاوپۆلەکان',
+    ar: 'ترجمة المصروفات والفئات',
+  );
+  String get translateDataSubtitle => _pick(
+    en: 'Translate expense titles, notes, and custom categories via API',
+    ckb: 'ناونیشان و تێبینی خەرجییەکان و هاوپۆلە تایبەتەکان وەربگێڕە',
+    ar: 'ترجمة عناوين المصروفات وملاحظاتها والفئات المخصصة عبر الخدمة',
+  );
+  String get translateLanguageDialogTitle => _pick(
+    en: 'Translate Everything?',
+    ckb: 'هەموو شتێک وەربگێڕدرێت؟',
+    ar: 'هل تريد ترجمة كل شيء؟',
+  );
+  String translateLanguageDialogBody(String targetLangName) => _pick(
+    en: 'Translate existing expense titles, notes, and custom categories into $targetLangName, or change interface text only.',
+    ckb:
+        'ناونیشان و تێبینی خەرجییەکان و هاوپۆلە تایبەتەکان وەربگێڕە بۆ $targetLangName، یان تەنها زمانی ڕووکار بگۆڕە.',
+    ar: 'قم بترجمة عناوين المصروفات وملاحظاتها والفئات المخصصة إلى $targetLangName، أو غيّر لغة الواجهة فقط.',
+  );
+  String get interfaceOnlyAction =>
+      _pick(en: 'Interface Only', ckb: 'تەنها ڕووکار', ar: 'الواجهة فقط');
+  String get translateAllAction => _pick(
+    en: 'Translate Everything',
+    ckb: 'وەرگێڕانی هەموو',
+    ar: 'ترجمة الكل',
+  );
+  String translatingProgress(int done, int total) => _pick(
+    en: 'Translating ($done / $total)...',
+    ckb: 'وەرگێڕان ($done / $total)...',
+    ar: 'جارٍ الترجمة ($done / $total)...',
+  );
+  String translatedSummaryMsg(int count, String targetLangName) => _pick(
+    en: 'Translated $count items to $targetLangName',
+    ckb: '$count بڕگە وەرگێڕدران بۆ $targetLangName',
+    ar: 'تمت ترجمة $count عناصر إلى $targetLangName',
+  );
+  String get nothingToTranslateMsg => _pick(
+    en: 'Everything is already in this language or nothing to translate.',
+    ckb: 'هەموو داتاکان پێشتر بەم زمانەن یان هیچ شتێک نییە بۆ وەرگێڕان.',
+    ar: 'كل البيانات بهذه اللغة بالفعل أو لا توجد نصوص للترجمة.',
+  );
+  String get translationPartialError => _pick(
+    en: 'Could not translate some entries; unchanged items were kept.',
+    ckb: 'هەندێک بڕگە وەرنەگێڕدران؛ وەک خۆیان پارێزران.',
+    ar: 'تعذر ترجمة بعض العناصر؛ تم الإبقاء عليها كما هي.',
+  );
+  String translationSourceLabel(String source) => switch (source) {
+    'gemini' => _pick(
+      en: 'Source: Gemini AI',
+      ckb: 'سەرچاوە: Gemini AI',
+      ar: 'المصدر: Gemini AI',
+    ),
+    _ => _pick(
+      en: 'Source: Translation API',
+      ckb: 'سەرچاوە: خزمەتگوزاری وەرگێڕان',
+      ar: 'المصدر: خدمة الترجمة',
+    ),
+  };
+  String languageDisplayName(String code) => switch (code) {
+    'ckb' => _pick(
+      en: 'Kurdish (Sorani)',
+      ckb: 'کوردی (سۆرانی)',
+      ar: 'الكردية (السورانية)',
+    ),
+    'ar' => _pick(en: 'Arabic', ckb: 'عەرەبی', ar: 'العربية'),
+    _ => _pick(en: 'English', ckb: 'ئینگلیزی', ar: 'الإنجليزية'),
+  };
+
   // Default seeded categories
   String localizeCategoryName(String rawName, {bool isDefault = true}) {
     if (!isDefault) return rawName;

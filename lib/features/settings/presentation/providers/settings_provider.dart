@@ -100,18 +100,21 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   Future<bool> setLanguageCode(String code) async {
+    final previousCode = _settings.languageCode;
     final normalized = AppConstants.supportedLanguageCodes.contains(code)
         ? code
         : AppConstants.defaultLanguageCode;
+    if (previousCode == normalized) return true;
+
+    _settings = _settings.copyWith(languageCode: normalized);
+    _errorMessage = null;
+    notifyListeners();
+
     final result = await _updateLanguage(normalized);
     return result.fold(
-      onSuccess: (_) {
-        _settings = _settings.copyWith(languageCode: normalized);
-        _errorMessage = null;
-        notifyListeners();
-        return true;
-      },
+      onSuccess: (_) => true,
       onFailure: (failure) {
+        _settings = _settings.copyWith(languageCode: previousCode);
         _errorMessage = failure.message;
         notifyListeners();
         return false;

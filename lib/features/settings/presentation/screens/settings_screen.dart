@@ -14,6 +14,7 @@ import '../../data/services/currency_conversion_service.dart';
 import '../providers/settings_provider.dart';
 import '../widgets/currency_conversion_dialog.dart';
 import '../widgets/pdf_export_options_dialog.dart';
+import '../widgets/translate_data_dialog.dart';
 
 /// Settings screen for currency, theme, category manager, and CSV export.
 class SettingsScreen extends StatefulWidget {
@@ -178,6 +179,56 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Future<void> _onSelectLanguage(String targetLanguageCode) async {
+    final settings = context.read<SettingsProvider>();
+    final previousLanguageCode = settings.languageCode;
+    if (targetLanguageCode == previousLanguageCode) return;
+
+    final database = context.read<SpendWiseDatabase>();
+    await settings.setLanguageCode(targetLanguageCode);
+    if (!mounted) return;
+
+    final hasData = await database.hasAnyTranslatableText();
+    if (!mounted || !hasData) return;
+
+    final outcome = await showDialog<TranslateSwitchOutcome>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => TranslateDataDialog(
+        database: database,
+        targetLanguageCode: targetLanguageCode,
+        sourceLanguageHint: previousLanguageCode,
+        apiKey: settings.geminiApiKey,
+        askBeforeTranslating: true,
+      ),
+    );
+    if (!mounted) return;
+
+    if (outcome == null || outcome == TranslateSwitchOutcome.cancelled) {
+      await settings.setLanguageCode(previousLanguageCode);
+    } else if (outcome == TranslateSwitchOutcome.translated) {
+      await _refreshAfterDataChange();
+    }
+  }
+
+  Future<void> _translateExistingDataNow() async {
+    final settings = context.read<SettingsProvider>();
+    final database = context.read<SpendWiseDatabase>();
+    final outcome = await showDialog<TranslateSwitchOutcome>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => TranslateDataDialog(
+        database: database,
+        targetLanguageCode: settings.languageCode,
+        sourceLanguageHint: settings.languageCode,
+        apiKey: settings.geminiApiKey,
+        askBeforeTranslating: false,
+      ),
+    );
+    if (!mounted || outcome != TranslateSwitchOutcome.translated) return;
+    await _refreshAfterDataChange();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -207,17 +258,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ChoiceChip(
                         label: const Text('English'),
                         selected: settings.languageCode == 'en',
-                        onSelected: (_) => settings.setLanguageCode('en'),
+                        onSelected: (_) => _onSelectLanguage('en'),
                       ),
                       ChoiceChip(
                         label: const Text('کوردی (سۆرانی)'),
                         selected: settings.languageCode == 'ckb',
-                        onSelected: (_) => settings.setLanguageCode('ckb'),
+                        onSelected: (_) => _onSelectLanguage('ckb'),
                       ),
                       ChoiceChip(
                         label: const Text('العربية'),
                         selected: settings.languageCode == 'ar',
-                        onSelected: (_) => settings.setLanguageCode('ar'),
+                        onSelected: (_) => _onSelectLanguage('ar'),
                       ),
                     ],
                   ),
@@ -301,6 +352,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   onTap: () =>
                       Navigator.pushNamed(context, AppRoutes.categories),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.translate_rounded),
+                  title: Text(l10n.translateDataTitle),
+                  subtitle: Text(l10n.translateDataSubtitle),
+                  trailing: Icon(
+                    l10n.isRtl ? Icons.chevron_left : Icons.chevron_right,
+                  ),
+                  onTap: _translateExistingDataNow,
                 ),
                 const Divider(height: 1),
                 ListTile(
