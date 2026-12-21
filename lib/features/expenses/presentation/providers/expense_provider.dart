@@ -72,8 +72,10 @@ class ExpenseProvider extends ChangeNotifier {
     if (monthKey != null) {
       _selectedMonthKey = monthKey;
     }
-    _isLoading = true;
-    notifyListeners();
+    if (_monthExpenses.isEmpty && !_isLoading) {
+      _isLoading = true;
+      notifyListeners();
+    }
 
     final prevKey = AppDateUtils.previousMonthKey(_selectedMonthKey);
     final results = await Future.wait([
@@ -179,8 +181,10 @@ class ExpenseProvider extends ChangeNotifier {
   Future<void> search(ExpenseFilter filter) async {
     final gen = ++_searchGeneration;
     _activeFilter = filter;
-    _isSearching = true;
-    notifyListeners();
+    if (_searchResults.isEmpty && !_isSearching) {
+      _isSearching = true;
+      notifyListeners();
+    }
 
     final result = await _searchExpenses(filter);
     if (gen != _searchGeneration) return;

@@ -47,8 +47,10 @@ class BudgetProvider extends ChangeNotifier {
   }
 
   Future<void> loadBudgets(String monthKey) async {
-    _isLoading = true;
-    notifyListeners();
+    if (_budgets.isEmpty && !_isLoading) {
+      _isLoading = true;
+      notifyListeners();
+    }
 
     final result = await _getBudgetsByMonth(monthKey);
     result.fold(

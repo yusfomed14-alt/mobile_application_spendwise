@@ -17,41 +17,26 @@ import '../widgets/month_switcher.dart';
 import '../widgets/monthly_summary_card.dart';
 
 /// Primary dashboard showing monthly summary, alerts, and day-grouped expenses.
-class HomeScreen extends StatefulWidget {
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final monthKey = context.read<ExpenseProvider>().selectedMonthKey;
-      context.read<BudgetProvider>().loadBudgets(monthKey);
-    });
-  }
-
-  Future<void> _switchMonth(int delta) async {
+  Future<void> _switchMonth(BuildContext context, int delta) async {
     final expenseProvider = context.read<ExpenseProvider>();
     final budgetProvider = context.read<BudgetProvider>();
     await (delta < 0
         ? expenseProvider.goToPreviousMonth()
         : expenseProvider.goToNextMonth());
-    if (!mounted) return;
+    if (!context.mounted) return;
     await budgetProvider.loadBudgets(expenseProvider.selectedMonthKey);
   }
 
-  Future<void> _deleteWithUndo(Expense expense) async {
+  Future<void> _deleteWithUndo(BuildContext context, Expense expense) async {
     if (expense.id == null) return;
     final expenseProvider = context.read<ExpenseProvider>();
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
     final err = await expenseProvider.deleteExpense(expense.id!);
-    if (!mounted) return;
+    if (!context.mounted) return;
     if (err != null) {
       messenger.showSnackBar(SnackBar(content: Text(err)));
       return;
@@ -114,8 +99,8 @@ class _HomeScreenState extends State<HomeScreen> {
               children: [
                 MonthSwitcher(
                   monthKey: expenseProvider.selectedMonthKey,
-                  onPrevious: () => _switchMonth(-1),
-                  onNext: () => _switchMonth(1),
+                  onPrevious: () => _switchMonth(context, -1),
+                  onNext: () => _switchMonth(context, 1),
                 ),
                 const SizedBox(height: 8),
                 MonthlySummaryCard(
@@ -153,7 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       AppRoutes.addEditExpense,
                       arguments: expense,
                     ),
-                    onDismissExpense: _deleteWithUndo,
+                    onDismissExpense: (expense) =>
+                        _deleteWithUndo(context, expense),
                   ),
               ],
             ),

@@ -6,21 +6,17 @@ class AppTheme {
 
   static const Color _seedColor = Colors.teal;
 
-  static ThemeData light() {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
-      brightness: Brightness.light,
-    );
-    return _buildTheme(colorScheme);
-  }
+  static final ThemeData _lightTheme = _buildTheme(
+    ColorScheme.fromSeed(seedColor: _seedColor, brightness: Brightness.light),
+  );
 
-  static ThemeData dark() {
-    final colorScheme = ColorScheme.fromSeed(
-      seedColor: _seedColor,
-      brightness: Brightness.dark,
-    );
-    return _buildTheme(colorScheme);
-  }
+  static final ThemeData _darkTheme = _buildTheme(
+    ColorScheme.fromSeed(seedColor: _seedColor, brightness: Brightness.dark),
+  );
+
+  static ThemeData light() => _lightTheme;
+
+  static ThemeData dark() => _darkTheme;
 
   static ThemeData _buildTheme(ColorScheme colorScheme) {
     return ThemeData(

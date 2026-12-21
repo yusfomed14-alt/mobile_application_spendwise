@@ -4,6 +4,7 @@ import 'package:provider/single_child_widget.dart';
 
 import 'core/database/debug_expense_seeder.dart';
 import 'core/database/spendwise_database.dart';
+import 'core/utils/date_utils.dart';
 import 'features/budgets/data/datasources/budget_local_datasource.dart';
 import 'features/budgets/data/repositories/budget_repository_impl.dart';
 import 'features/budgets/domain/usecases/delete_budget.dart';
@@ -103,7 +104,7 @@ class AppDependencies {
           upsertBudget: UpsertBudget(budgetRepository),
           deleteBudget: DeleteBudget(budgetRepository),
           calculateInsights: const CalculateInsights(),
-        ),
+        )..loadBudgets(AppDateUtils.monthKey(DateTime.now())),
       ),
     ];
   }

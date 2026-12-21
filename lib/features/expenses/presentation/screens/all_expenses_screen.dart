@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -24,6 +26,7 @@ class AllExpensesScreen extends StatefulWidget {
 
 class _AllExpensesScreenState extends State<AllExpensesScreen> {
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
   int? _categoryId;
   DateTimeRange? _dateRange;
   ExpenseSortType _sortType = ExpenseSortType.dateDesc;
@@ -39,8 +42,16 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onQueryChanged() {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 180), () {
+      if (mounted) _runSearch();
+    });
   }
 
   Future<void> _runSearch() async {
@@ -164,7 +175,7 @@ class _AllExpensesScreenState extends State<AllExpensesScreen> {
             selectedCategoryId: _categoryId,
             dateRange: _dateRange,
             sortType: _sortType,
-            onQueryChanged: _runSearch,
+            onQueryChanged: _onQueryChanged,
             onCategoryChanged: (val) {
               setState(() => _categoryId = val);
               _runSearch();

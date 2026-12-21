@@ -57,6 +57,7 @@ class _CurrencyConversionDialogState extends State<CurrencyConversionDialog> {
   }
 
   Future<void> _loadRate() async {
+    setState(() => _isLoading = true);
     final res = await _service.fetchExchangeRate(
       fromSymbol: widget.fromSymbol,
       toSymbol: widget.toSymbol,
@@ -68,6 +69,16 @@ class _CurrencyConversionDialogState extends State<CurrencyConversionDialog> {
       _rateController.text = CurrencyConversionService.formatRate(res.rate);
       _isLoading = false;
     });
+  }
+
+  String _sourceLabel(AppLocalizations l10n) {
+    final res = _result;
+    if (res == null) return l10n.rateSourceFallback;
+    return switch (res.source) {
+      ExchangeRateSource.liveMarket => l10n.rateSourceLiveMarket(res.rateDate),
+      ExchangeRateSource.geminiSearch => l10n.rateSourceGemini,
+      ExchangeRateSource.offlineFallback => l10n.rateSourceFallback,
+    };
   }
 
   double? get _parsedRate {
@@ -85,6 +96,7 @@ class _CurrencyConversionDialogState extends State<CurrencyConversionDialog> {
     final toCode = CurrencyConversionService.codeForSymbol(widget.toSymbol);
     final activeRate = _parsedRate;
     final sampleAmount = fromCode == 'IQD' ? 100000.0 : 100.0;
+    final isLive = _result?.isLive == true;
 
     return AlertDialog(
       title: Text(l10n.convertCurrencyTitle),
@@ -111,16 +123,26 @@ class _CurrencyConversionDialogState extends State<CurrencyConversionDialog> {
                 ],
               )
             else ...[
-              Text(
-                _result?.fromGemini == true
-                    ? l10n.rateSourceGemini
-                    : l10n.rateSourceFallback,
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: _result?.fromGemini == true
-                      ? Theme.of(context).colorScheme.primary
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontWeight: FontWeight.w600,
-                ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _sourceLabel(l10n),
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: isLive
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: l10n.refreshRateTooltip,
+                    visualDensity: VisualDensity.compact,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    onPressed: _loadRate,
+                  ),
+                ],
               ),
               if (_result?.warningMessage != null) ...[
                 const SizedBox(height: 4),

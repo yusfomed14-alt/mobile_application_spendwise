@@ -10,19 +10,21 @@ import '../../data/services/pdf_export_service.dart';
 
 enum ExportDateScope { all, thisMonth, custom }
 
-/// Result returned when the user confirms PDF export & share options.
+/// Result returned when the user confirms PDF export or share options.
 class PdfExportSelection {
   const PdfExportSelection({
     required this.expenses,
     required this.sortType,
     required this.scopeDescription,
     required this.categoryDescription,
+    this.action = PdfExportAction.share,
   });
 
   final List<Expense> expenses;
   final ExpenseSortType sortType;
   final String scopeDescription;
   final String categoryDescription;
+  final PdfExportAction action;
 }
 
 /// Dialog allowing the user to pick what expenses to share as PDF and how to sort them.
@@ -82,7 +84,7 @@ class PdfExportOptionsDialog extends StatefulWidget {
 
     onLoadingChanged(true);
     try {
-      await const PdfExportService().exportAndShare(
+      final savedLocation = await const PdfExportService().exportPdf(
         expenses: selection.expenses,
         categoriesById: {
           for (final c in categories)
@@ -91,10 +93,16 @@ class PdfExportOptionsDialog extends StatefulWidget {
         currencySymbol: currencySymbol,
         sortType: selection.sortType,
         l10n: l10n,
+        action: selection.action,
         scopeDescription: selection.scopeDescription,
         categoryDescription: selection.categoryDescription,
         sharePositionOrigin: shareOrigin,
       );
+      if (selection.action == PdfExportAction.saveToDevice && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.savedPdfSuccess(savedLocation))),
+        );
+      }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
@@ -307,27 +315,55 @@ class _PdfExportOptionsDialogState extends State<PdfExportOptionsDialog> {
           ],
         ),
       ),
+      actionsOverflowButtonSpacing: 8,
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
           child: Text(l10n.cancel),
         ),
+        OutlinedButton.icon(
+          onPressed: filtered.isEmpty
+              ? null
+              : () => _confirmExport(
+                  context,
+                  filtered,
+                  l10n,
+                  PdfExportAction.saveToDevice,
+                ),
+          icon: const Icon(Icons.download_outlined, size: 18),
+          label: Text(l10n.saveToDeviceAction),
+        ),
         FilledButton.icon(
           onPressed: filtered.isEmpty
               ? null
-              : () => Navigator.pop(
+              : () => _confirmExport(
                   context,
-                  PdfExportSelection(
-                    expenses: filtered,
-                    sortType: _sortType,
-                    scopeDescription: _scopeText(l10n),
-                    categoryDescription: _categoryText(l10n),
-                  ),
+                  filtered,
+                  l10n,
+                  PdfExportAction.share,
                 ),
-          icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
+          icon: const Icon(Icons.share_outlined, size: 18),
           label: Text(l10n.sharePdfAction),
         ),
       ],
+    );
+  }
+
+  void _confirmExport(
+    BuildContext context,
+    List<Expense> filtered,
+    AppLocalizations l10n,
+    PdfExportAction action,
+  ) {
+    Navigator.pop(
+      context,
+      PdfExportSelection(
+        expenses: filtered,
+        sortType: _sortType,
+        scopeDescription: _scopeText(l10n),
+        categoryDescription: _categoryText(l10n),
+        action: action,
+      ),
     );
   }
 }

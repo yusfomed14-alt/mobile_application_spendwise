@@ -570,19 +570,20 @@ class AppLocalizations {
     ar: 'إضافة أو تعديل أو إزالة الفئات المخصصة',
   );
   String get exportCsvTitle => _pick(
-    en: 'Export & Share PDF',
-    ckb: 'هەناردە و هاوبەشکردنی PDF',
-    ar: 'تصدير ومشاركة PDF',
+    en: 'Save or Share PDF',
+    ckb: 'پاشەکەوت یان هاوبەشکردنی PDF',
+    ar: 'حفظ أو مشاركة PDF',
   );
   String get exportCsvSubtitle => _pick(
-    en: 'Choose expenses and sort order to share as PDF',
-    ckb: 'خەرجییەکان و جۆری ڕیزکردن هەڵبژێرە بۆ هاوبەشکردن وەک PDF',
-    ar: 'اختر المصروفات وطريقة الترتيب للمشاركة بصيغة PDF',
+    en: 'Choose expenses and sort order to save or share as PDF',
+    ckb:
+        'خەرجییەکان و جۆری ڕیزکردن هەڵبژێرە بۆ پاشەکەوت یان هاوبەشکردن وەک PDF',
+    ar: 'اختر المصروفات وطريقة الترتيب للحفظ أو المشاركة بصيغة PDF',
   );
   String get pdfOptionsTitle => _pick(
-    en: 'Share PDF Report',
-    ckb: 'هاوبەشکردنی ڕاپۆرتی PDF',
-    ar: 'مشاركة تقرير PDF',
+    en: 'Export PDF Report',
+    ckb: 'هەناردەکردنی ڕاپۆرتی PDF',
+    ar: 'تصدير تقرير PDF',
   );
   String get dateRangeScopeLabel =>
       _pick(en: 'Date Range', ckb: 'ماوەی بەروار', ar: 'نطاق التاريخ');
@@ -599,6 +600,16 @@ class AppLocalizations {
   );
   String get sharePdfAction =>
       _pick(en: 'Share PDF', ckb: 'هاوبەشکردنی PDF', ar: 'مشاركة PDF');
+  String get saveToDeviceAction => _pick(
+    en: 'Save to Storage',
+    ckb: 'پاشەکەوتکردن لە ئامێر',
+    ar: 'حفظ في الجهاز',
+  );
+  String savedPdfSuccess(String location) => _pick(
+    en: 'Saved PDF to: $location',
+    ckb: 'فایلی PDF پاشەکەوت کرا لە: $location',
+    ar: 'تم حفظ PDF في: $location',
+  );
   String get expenseReportTitle => _pick(
     en: 'SpendWise Expense Report',
     ckb: 'ڕاپۆرتی خەرجییەکانی SpendWise',
@@ -683,31 +694,6 @@ class AppLocalizations {
     ckb: 'هەموو داتای بنکەدراوە سڕایەوە',
     ar: 'تم مسح جميع بيانات قاعدة البيانات',
   );
-  String get geminiApiKeyTitle => _pick(
-    en: 'Gemini API Key',
-    ckb: 'کلیلی Gemini API',
-    ar: 'مفتاح Gemini API',
-  );
-  String get geminiApiKeyConfigured => _pick(
-    en: 'Configured for live currency conversion',
-    ckb: 'دانراوە بۆ گۆڕینی دراو',
-    ar: 'تم التعيين لتحويل العملات',
-  );
-  String get geminiApiKeyNotSet => _pick(
-    en: 'Optional • Set key for Gemini exchange rates',
-    ckb: 'ئارەزوومەندانە • کلیل دابنێ بۆ نرخی ئاڵوگۆڕی Gemini',
-    ar: 'اختياري • أضف المفتاح لأسعار صرف Gemini',
-  );
-  String get geminiApiKeyHint => _pick(
-    en: 'Paste your Gemini API key',
-    ckb: 'کلیلی Gemini API لێرە دابنێ',
-    ar: 'الصق مفتاح Gemini API هنا',
-  );
-  String get geminiApiKeySaved => _pick(
-    en: 'Gemini API key saved',
-    ckb: 'کلیلی Gemini API خەزنکرا',
-    ar: 'تم حفظ مفتاح Gemini API',
-  );
   String get convertCurrencyTitle => _pick(
     en: 'Convert Existing Amounts?',
     ckb: 'بڕە تۆمارکراوەکان بگۆڕدرێن؟',
@@ -720,20 +706,27 @@ class AppLocalizations {
     ar: 'قم بتحويل المصروفات والميزانيات الحالية من $fromCode إلى $toCode، أو غيّر الرمز فقط.',
   );
   String get fetchingRateLabel => _pick(
-    en: 'Fetching rate from Gemini...',
-    ckb: 'وەرگرتنی نرخ لە Gemini...',
-    ar: 'جارٍ جلب السعر من Gemini...',
+    en: 'Fetching today\'s exchange rate...',
+    ckb: 'وەرگرتنی نرخی ئەمڕۆ...',
+    ar: 'جارٍ جلب سعر الصرف لليوم...',
+  );
+  String rateSourceLiveMarket(String? date) => _pick(
+    en: date == null ? 'Live market rate' : 'Live market rate ($date)',
+    ckb: date == null ? 'نرخی ڕاستەوخۆی بازاڕ' : 'نرخی ڕاستەوخۆی بازاڕ ($date)',
+    ar: date == null ? 'سعر السوق المباشر' : 'سعر السوق المباشر ($date)',
   );
   String get rateSourceGemini => _pick(
-    en: 'Rate source: Gemini AI',
-    ckb: 'سەرچاوەی نرخ: Gemini AI',
-    ar: 'مصدر السعر: Gemini AI',
+    en: 'Rate source: Gemini AI + Search',
+    ckb: 'سەرچاوەی نرخ: Gemini AI + گەڕان',
+    ar: 'مصدر السعر: Gemini AI + بحث',
   );
   String get rateSourceFallback => _pick(
     en: 'Rate source: Offline reference',
     ckb: 'سەرچاوەی نرخ: نرخی بنەڕەتی ئۆفلاین',
     ar: 'مصدر السعر: السعر المرجعي دون اتصال',
   );
+  String get refreshRateTooltip =>
+      _pick(en: 'Refresh rate', ckb: 'نوێکردنەوەی نرخ', ar: 'تحديث السعر');
   String get exchangeRateLabel =>
       _pick(en: 'Exchange rate', ckb: 'نرخی ئاڵوگۆڕ', ar: 'سعر الصرف');
   String get symbolOnlyAction =>

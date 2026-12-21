@@ -7,7 +7,7 @@ import '../../../insights/presentation/screens/statistics_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import 'home_screen.dart';
 
-/// Root navigation shell with Bottom NavigationBar and IndexedStack.
+/// Root navigation shell with Bottom NavigationBar.
 class MainShellScreen extends StatefulWidget {
   const MainShellScreen({super.key});
 
@@ -29,7 +29,7 @@ class _MainShellScreenState extends State<MainShellScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _tabs),
+      body: _tabs[_currentIndex],
       floatingActionButton: _currentIndex == 0
           ? FloatingActionButton(
               onPressed: () =>

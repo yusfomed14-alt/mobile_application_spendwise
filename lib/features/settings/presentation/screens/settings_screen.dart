@@ -178,61 +178,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Future<void> _editGeminiApiKey() async {
-    final l10n = context.l10n;
-    final settings = context.read<SettingsProvider>();
-    final controller = TextEditingController(text: settings.geminiApiKey);
-    var obscure = true;
-
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(l10n.geminiApiKeyTitle),
-          content: TextField(
-            controller: controller,
-            obscureText: obscure,
-            textDirection: TextDirection.ltr,
-            decoration: InputDecoration(
-              hintText: l10n.geminiApiKeyHint,
-              suffixIcon: IconButton(
-                icon: Icon(
-                  obscure
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
-                ),
-                onPressed: () => setDialogState(() => obscure = !obscure),
-              ),
-            ),
-          ),
-          actions: [
-            if (controller.text.isNotEmpty)
-              TextButton(
-                onPressed: () => Navigator.pop(dialogContext, ''),
-                child: Text(l10n.clear),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(l10n.cancel),
-            ),
-            FilledButton(
-              onPressed: () =>
-                  Navigator.pop(dialogContext, controller.text.trim()),
-              child: Text(l10n.save),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    if (saved == null || !mounted) return;
-
-    await settings.setGeminiApiKey(saved);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(l10n.geminiApiKeySaved)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -347,20 +292,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.key_outlined),
-                  title: Text(l10n.geminiApiKeyTitle),
-                  subtitle: Text(
-                    settings.geminiApiKey.isNotEmpty
-                        ? l10n.geminiApiKeyConfigured
-                        : l10n.geminiApiKeyNotSet,
-                  ),
-                  trailing: Icon(
-                    l10n.isRtl ? Icons.chevron_left : Icons.chevron_right,
-                  ),
-                  onTap: _editGeminiApiKey,
-                ),
-                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.category_outlined),
                   title: Text(l10n.manageCategories),

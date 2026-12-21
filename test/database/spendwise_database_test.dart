@@ -303,10 +303,10 @@ void main() {
     final sortedTitle = await expenseDatasource.searchExpenses(
       const ExpenseFilter(sortType: ExpenseSortType.titleAsc),
     );
-    expect(
-      sortedTitle.map((e) => e.title).toList(),
-      ['Alpha Coffee', 'Taxi Ride'],
-    );
+    expect(sortedTitle.map((e) => e.title).toList(), [
+      'Alpha Coffee',
+      'Taxi Ride',
+    ]);
   });
 
   test(
@@ -354,42 +354,48 @@ void main() {
     },
   );
 
-  test('convertAllAmounts converts expenses, budgets, and currency symbol', () async {
-    final now = DateTime(2026, 12, 12);
-    await expenseRepository.addExpense(
-      Expense(
-        title: 'Dinner',
-        amount: 26200,
-        categoryId: 1,
-        date: now,
-        createdAt: now,
-        updatedAt: now,
-      ),
-    );
-    await db.insert('budgets', {
-      'month': '2026-12',
-      'category_id': null,
-      'amount': 131000.0,
-      'created_at': now.toIso8601String(),
-      'updated_at': now.toIso8601String(),
-    });
+  test(
+    'convertAllAmounts converts expenses, budgets, and currency symbol',
+    () async {
+      final now = DateTime(2026, 12, 12);
+      await expenseRepository.addExpense(
+        Expense(
+          title: 'Dinner',
+          amount: 26200,
+          categoryId: 1,
+          date: now,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      await db.insert('budgets', {
+        'month': '2026-12',
+        'category_id': null,
+        'amount': 131000.0,
+        'created_at': now.toIso8601String(),
+        'updated_at': now.toIso8601String(),
+      });
 
-    await spendWiseDb.convertAllAmounts(
-      rate: 1 / 1310.0,
-      targetCurrencySymbol: r'$',
-    );
+      await spendWiseDb.convertAllAmounts(
+        rate: 1 / 1310.0,
+        targetCurrencySymbol: r'$',
+      );
 
-    final expRows = await db.query('expenses');
-    expect((expRows.single['amount'] as num).toDouble(), closeTo(20.0, 0.01));
+      final expRows = await db.query('expenses');
+      expect((expRows.single['amount'] as num).toDouble(), closeTo(20.0, 0.01));
 
-    final budgetRows = await db.query('budgets');
-    expect((budgetRows.single['amount'] as num).toDouble(), closeTo(100.0, 0.01));
+      final budgetRows = await db.query('budgets');
+      expect(
+        (budgetRows.single['amount'] as num).toDouble(),
+        closeTo(100.0, 0.01),
+      );
 
-    final settingsRows = await db.query(
-      'settings',
-      where: 'key = ?',
-      whereArgs: ['currency_symbol'],
-    );
-    expect(settingsRows.single['value'], r'$');
-  });
+      final settingsRows = await db.query(
+        'settings',
+        where: 'key = ?',
+        whereArgs: ['currency_symbol'],
+      );
+      expect(settingsRows.single['value'], r'$');
+    },
+  );
 }
